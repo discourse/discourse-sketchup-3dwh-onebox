@@ -45,9 +45,7 @@ module ::Onebox
         id = @url.match(REGEX)[1]
         request_url = "#{BASE_URL}/3dw/GetEntity?id=#{id}"
 
-        response = fetch_response(request_url)
-
-        json = MultiJson.load(response.body)
+        json = MultiJson.load(::Onebox::Helpers.fetch_response(request_url))
         available_images = json["binaryNames"]
         image_type = THUMB_PRIORITY_ORDER.find { |name| available_images.include? name }
         return to_html unless image_type
@@ -77,31 +75,6 @@ HTML
   <iframe src="#{embed_3d}" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" width="#{w}" height="#{h}" allowfullscreen></iframe>
 </div>
 HTML
-      end
-
-      # Copied from StandardEmbed
-      def fetch_response(location, limit = 5, domain = nil)
-        raise Net::HTTPError.new("HTTP redirect too deep", location) if limit == 0
-
-        uri = URI(location)
-        uri = URI("#{domain}#{location}") if !uri.host
-        http = Net::HTTP.new(uri.host, uri.port)
-        http.open_timeout = Onebox.options.connect_timeout
-        http.read_timeout = Onebox.options.timeout
-        if uri.is_a?(URI::HTTPS)
-          http.use_ssl = true
-          http.verify_mode = OpenSSL::SSL::VERIFY_NONE
-        end
-        response = http.request_get(uri.request_uri)
-
-        case response
-        when Net::HTTPSuccess
-          response
-        when Net::HTTPRedirection
-          fetch_response(response["location"], limit - 1, "#{uri.scheme}://#{uri.host}")
-        else
-          response.error!
-        end
       end
     end
   end
